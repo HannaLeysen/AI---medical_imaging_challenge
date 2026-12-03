@@ -18,4 +18,5 @@ venv/
 .venv/
 
 # Mac
-.DS_Store
+.DS_StoreAI---medical_imaging_challenge/
+isic-2024-challenge/
