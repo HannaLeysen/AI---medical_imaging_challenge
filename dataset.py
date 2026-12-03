@@ -1,3 +1,10 @@
+print("probeersel om te puushen naar github")
+print("het moet alleen even doorhebben dat ik ze aan het aanpassen ben")
+print("nog eens proberen")
+print("probeer opnieuw hanna")
+print("nog eens proberen")
+
+
 from pathlib import Path
 
 import pandas as pd
