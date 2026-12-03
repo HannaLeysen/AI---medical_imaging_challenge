@@ -1,6 +1,6 @@
 
 # nekeer testen of pushen werkt 
-print("nekeer testen of pushen lukt")
+print("nekeer testen of pushen lukt, nog een keertje proberen")
 
 from pathlib import Path
 
