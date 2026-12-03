@@ -1,9 +1,6 @@
-print("probeersel om te puushen naar github")
-print("het moet alleen even doorhebben dat ik ze aan het aanpassen ben")
-print("nog eens proberen")
-print("probeer opnieuw hanna")
-print("nog eens proberen")
 
+# nekeer testen of pushen werkt 
+print("nekeer testen of pushen lukt")
 
 from pathlib import Path
 
