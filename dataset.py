@@ -1,3 +1,4 @@
+from importlib.metadata import metadata
 from pathlib import Path
 import pandas as pd
 from torch.utils.data import Dataset
@@ -37,6 +38,13 @@ def read_metadata(path, training=True):
 
     # TODO: Check that training targets contain only 0 and 1.
     if training:
+        df_metadata["target"] = pd.to_numeric(
+            df_metadata["target"], errors="coerce"
+        )
+
+        if df_metadata["target"].isna().any():
+            raise ValueError("Missing or invalid target values")
+
         if not df_metadata["target"].isin([0, 1]).all():
             raise ValueError(
                 f"Targets must be 0 or 1, found: {sorted(df_metadata['target'].unique())}"
@@ -46,6 +54,8 @@ def read_metadata(path, training=True):
     return df_metadata
 
     raise NotImplementedError("TODO: read and validate metadata")
+
+
 
 
 def split_metadata(metadata, seed=42):
