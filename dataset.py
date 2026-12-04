@@ -1,5 +1,4 @@
 from pathlib import Path
-
 import pandas as pd
 from torch.utils.data import Dataset
 
@@ -11,9 +10,41 @@ def read_metadata(path, training=True):
         Training: isic_id, patient_id, target
         Test: isic_id
     """
-    # TODO: Read the CSV file.
+    # TODO: Read the CSV file
+    # low_memory=False voorkomt dtype-waarschuwingen bij de grote metadata-CSV
+    df_metadata = pd.read_csv(path, low_memory=False)
+
+
     # TODO: Check required columns and missing identifiers.
+    if training:
+        required_columns = ["isic_id", "patient_id", "target"]
+    else:
+        required_columns = ["isic_id"]
+
+    missing_cols = [c for c in required_columns if c not in df_metadata.columns]
+    if missing_cols:
+        raise ValueError(f"Missing required columns: {missing_cols}")
+
+    for col in required_columns:
+        n_missing = df_metadata[col].isna().sum()
+        if n_missing > 0:
+            raise ValueError(f"Column '{col}' has {n_missing} missing values")
+
+    if df_metadata["isic_id"].duplicated().any():
+        raise ValueError("Duplicate isic_id values found")
+
+
+
     # TODO: Check that training targets contain only 0 and 1.
+    if training:
+        if not df_metadata["target"].isin([0, 1]).all():
+            raise ValueError(
+                f"Targets must be 0 or 1, found: {sorted(df_metadata['target'].unique())}"
+            )
+        df_metadata["target"] = df_metadata["target"].astype(int)
+
+    return df_metadata
+
     raise NotImplementedError("TODO: read and validate metadata")
 
 
