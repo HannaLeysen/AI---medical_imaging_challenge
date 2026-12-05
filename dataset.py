@@ -18,7 +18,7 @@ def read_metadata(path, training=True):
         Test: isic_id
     """
     # TODO: Read the CSV file.
-    metadata = pd.read_csv(path, dtype={"isic_id": str, "patient_id": str}, low_memory=False
+    metadata = pd.read_csv(path, dtype={"isic_id": str, "patient_id": str}, low_memory=False)
     
     # TODO: Check required columns and missing identifiers.
     id_columns = ["isic_id", "patient_id"] if training else ["isic_id"]
@@ -57,31 +57,31 @@ def split_metadata(metadata, seed=42):
         - Every input row belongs to exactly one split.
         - The split is reproducible.
     """
-    # TODO: Split the data using patient_id as the grouping variable.
-    # Hint: Consider sklearn.model_selection.StratifiedGroupKFold.
-n_patients = metadata["patient_id"].nunique()
+        # TODO: Split the data using patient_id as the grouping variable.
+        # Hint: Consider sklearn.model_selection.StratifiedGroupKFold.
+    n_patients = metadata["patient_id"].nunique()
 
-# stadaard 5 folds (ongeveer (80/20). Bij weinig patienten of weinig positieve gevallen proberen we ook minder folds
-for n_splits in range(min(5, n_patients), 1, -1):
-    splitter = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=seed)
-    folds = splitter.split(metadata, y = metadata["target"], groups=metadata["patient_id"])
+    # stadaard 5 folds (ongeveer (80/20). Bij weinig patienten of weinig positieve gevallen proberen we ook minder folds
+    for n_splits in range(min(5, n_patients), 1, -1):
+        splitter = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=seed)
+        folds = splitter.split(metadata, y = metadata["target"], groups=metadata["patient_id"])
 
-    for train_indices, val_indices in folds:
-        train = metadata.iloc[train_indices].reset_index(drop=True)
-        val = metadata.iloc[val_indices].reset_index(drop=True)
+        for train_indices, val_indices in folds:
+            train = metadata.iloc[train_indices].reset_index(drop=True)
+            val = metadata.iloc[val_indices].reset_index(drop=True)
 
-        if train["target"].nunique() != 2 or val["target"].nunique() != 2:
-            continue
+            if train["target"].nunique() != 2 or val["target"].nunique() != 2:
+                continue
 
-         # TODO: Check patient overlap and class distributions.
-        overlap = set(train["patient_id"]) & set(val["patient_id"])
-        if overlap:
-            raise RuntimeError(f"{len(overlap)} patients appear in both splits")
-        if len(train) + len(val) != len(metadata):
-            raise RuntimeError("Not every row belongs to exactly one split")
+            # TODO: Check patient overlap and class distributions.
+            overlap = set(train["patient_id"]) & set(val["patient_id"])
+            if overlap:
+                raise RuntimeError(f"{len(overlap)} patients appear in both splits")
+            if len(train) + len(val) != len(metadata):
+                raise RuntimeError("Not every row belongs to exactly one split")
 
-        return train, val
- raise ValueError("No patient-level split found with both classes in both splits. Each class must occur in at least two different patients.")
+            return train, val
+    raise ValueError("No patient-level split found with both classes in both splits. Each class must occur in at least two different patients.")
     
 
 def build_transforms(image_size=224, training=True):
@@ -109,6 +109,7 @@ def build_transforms(image_size=224, training=True):
  
 
 class ISICDataset(Dataset):
+
     """Load images from a competition HDF5 file.
 
     Each item must contain:
@@ -120,32 +121,40 @@ class ISICDataset(Dataset):
 
     After batching, images have shape [B, 3, H, W] and targets have
     shape [B].
-"""
+    """
 
 
-def __init__(self, metadata, image_path, transform, training=True):
-    self.metadata = metadata.reset_index(drop=True).copy()
-    self.image_path = Path(image_path)
-    self.transform = transform
-    self.training = training
+
+    def __init__(self, metadata, image_path, transform, training=True):
+        self.metadata = metadata.reset_index(drop=True).copy()
+        self.image_path = Path(image_path)
+        self.transform = transform
+        self.training = training
 
 
-def __len__(self):
-    return len(self.metadata)
+    def __len__(self):
+        return len(self.metadata)
 
 
-def __getitem__(self, index):
-    row = self.metadata.iloc[index]
-    isic_id = row["isic_id"]
+    def __getitem__(self, index):
+        row = self.metadata.iloc[index]
+        isic_id = row["isic_id"]
 
-    # TODO: Open the HDF5 file using h5py.File.
-    # TODO: Read the encoded image bytes using isic_id as the key.
-    # Hint: Decode the bytes using io.BytesIO and PIL.Image.
-    # TODO: Convert the image to RGB and apply self.transform.
-    # TODO: Return a dictionary following the contract above.
-    # Include target only when self.training is True.
-    #
-    # Use a context manager for the HDF5 file. Do not share an
-    # open file handle between DataLoader workers.
+        # TODO: Open the HDF5 file using h5py.File.
+        with h5py.File(self.image_path, "r") as hdf5_file:
+            raw_bytes = hdf5_file[isic_id][()]
+        # TODO: Read the encoded image bytes using isic_id as the key.
+        image = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
+        # Hint: Decode the bytes using io.BytesIO and PIL.Image.
+        # TODO: Convert the image to RGB and apply self.transform.
+        image = self.transform(image)
+        # TODO: Return a dictionary following the contract above.
+        item = {"image": image, "isic_id": isic_id}
+        if self.training:
+            item["target"] = torch.tensor(row["target"], dtype=torch.float32)
+        return item
+        # Include target only when self.training is True.
+        #
+        # Use a context manager for the HDF5 file. Do not share an
+        # open file handle between DataLoader workers.
 
-    raise NotImplementedError(f"TODO: load image {isic_id}")
