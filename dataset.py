@@ -158,3 +158,6 @@ class ISICDataset(Dataset):
         # Use a context manager for the HDF5 file. Do not share an
         # open file handle between DataLoader workers.
 
+
+if __name__ == "__main__":
+    print("dataset.py werkt!")
