@@ -38,6 +38,14 @@ def run_training(args):
 
     # lees de metadata in en splits per patient in train en validatieset 
     metadata = read_metadata(args.isic_2024_challenge_dir / "train-metadata.csv", training = True)
+    
+    # Quick mode: alle kwaadaardige letsels + een steekproef van 20.000 goedaardige.
+    if args.quick:
+        positives = metadata[metadata["target"] == 1]
+        negatives = metadata[metadata["target"] == 0]
+        negatives = negatives.sample(n=min(20000, len(negatives)), random_state=args.seed)
+        metadata = pd.concat([positives, negatives]).reset_index(drop=True)
+        print(f"Quick mode: {len(metadata)} afbeeldingen ({len(positives)} kwaadaardig)")
     train_meta, val_meta = split_metadata(metadata, seed=args.seed)
     image_path = args.isic_2024_challenge_dir / "train-image.hdf5"
 
@@ -104,9 +112,10 @@ def run_prediction(args):
     model.load_state_dict(torch.load(args.checkpoint, map_location=device))
 
     # lees de testdata in en maak een dataloader 
-    test_meta = read_metadata(args.isic-2024-challenge-dir / "test-metadata.csv", training=False)
-    test_dataset = ISICDataset(test_meta, args.isic-2024-challenge-dir / "test-image.hdf5", build_transforms(args.image_size, training=False), training=False, num_workers=args.num_workers)
+    test_meta = read_metadata(args.isic_2024_challenge_dir / "test-metadata.csv", training=False)
+    test_dataset = ISICDataset(test_meta, args.isic_2024_challenge_dir / "test-image.hdf5", build_transforms(args.image_size, training=False), training=False)
     test_loader = DataLoader(test_dataset, batch_size=args.batch_size, shuffle=False, num_workers=args.num_workers)
+
 
     # Voorspel en schrijf submission.csv weg 
     ids, probs = predict(model, test_loader, device)
@@ -121,24 +130,18 @@ def run_prediction(args):
 if __name__ == "__main__":
 
   parser = argparse.ArgumentParser(description="ISIC 2024 student lab")
-
-  parser.add_argument(
-      "--mode", choices=("train", "predict"), default="train"
-  )
+  
+  parser.add_argument("--quick", action="store_true", help="Snelle testmodus: gebruik maar een klein deel van de data")
+  parser.add_argument("--mode", choices=("train", "predict"), default="train")
   parser.add_argument("--isic-2024-challenge-dir", type=Path, default=Path("isic-2024-challenge"))
-  parser.add_argument(
-      "--checkpoint", type=Path, default=Path("outputs/model.pt")
-  )
-  parser.add_argument(
-      "--output-dir", type=Path, default=Path("outputs")
-  )
+  parser.add_argument("--checkpoint", type=Path, default=Path("outputs/model.pt"))
+  parser.add_argument("--output-dir", type=Path, default=Path("outputs"))
   parser.add_argument("--epochs", type=int, default=5)
   parser.add_argument("--batch-size", type=int, default=32)
   parser.add_argument("--image-size", type=int, default=224)
   parser.add_argument("--lr", type=float, default=1e-3)
   parser.add_argument("--seed", type=int, default=42)
   parser.add_argument("--num-workers", type=int, default=0)
-
   args = parser.parse_args()
 
   if args.mode == "train":
